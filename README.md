@@ -1,0 +1,90 @@
+# Awesome Coding Agent Orchestration
+
+A curated list of tools for running coding agents together. It covers agents that call and review each other, terminal orchestrators, git worktree managers for parallel sessions, sandboxes and resource queues, and task boards that agents share.
+
+Every entry is a working tool or protocol with a public repository. I maintain [yoyo](https://github.com/sushilk1991/yoyo) and [baton](https://github.com/sushilk1991/baton), and I mark them as `(maintainer's project)`.
+
+To suggest a tool, read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Contents
+
+- [Agent-to-agent delegation and cross-model review](#agent-to-agent-delegation-and-cross-model-review)
+- [Multi-agent CLI and terminal orchestrators](#multi-agent-cli-and-terminal-orchestrators)
+- [Git worktree and parallel session managers](#git-worktree-and-parallel-session-managers)
+- [Sandboxes, resource queues and execution guards](#sandboxes-resource-queues-and-execution-guards)
+- [Protocols, MCP bridges and task boards](#protocols-mcp-bridges-and-task-boards)
+- [How I wire these together](#how-i-wire-these-together)
+
+## Agent-to-agent delegation and cross-model review
+
+- [Codex plugin for Claude Code](https://github.com/openai/codex-plugin-cc): an official OpenAI plugin that lets Claude Code send code reviews and delegated tasks to Codex.
+- [Gemini MCP Tool](https://github.com/jamubc/gemini-mcp-tool): an MCP server that lets an AI assistant call Google's Antigravity CLI (`agy`) for large-file and codebase analysis. It can still use Gemini CLI where that CLI is available.
+- [PAL MCP](https://github.com/BeehiveInnovations/pal-mcp-server): an MCP server, formerly Zen MCP, that lets a coding CLI call other model providers and spawn other agent CLIs as subagents.
+- [Roast](https://github.com/bluesky-social/roast): a cross-model code reviewer. One model proposes defects in a git diff, and a second model confirms or refutes each claim.
+- [yoyo](https://github.com/sushilk1991/yoyo): a CLI that lets coding agents such as Claude Code, Codex, and Pi call, review, and cross-check each other. It is one Python file with no dependencies. `(maintainer's project)`
+
+## Multi-agent CLI and terminal orchestrators
+
+- [Agent of Empires](https://github.com/agent-of-empires/agent-of-empires): runs several coding agent CLIs on your machine, each in a persistent session, and lets you steer them from a terminal UI or a browser.
+- [amux](https://github.com/mixpeek/amux): runs Claude Code, Codex, and Gemini CLI agents in parallel with a shared task board, schedules, and usage-limit recovery.
+- [CLI Agent Orchestrator](https://github.com/awslabs/cli-agent-orchestrator): an AWS Labs tool that lets a supervisor agent delegate work to specialist coding CLIs running in isolated tmux sessions.
+- [Claude Squad](https://github.com/smtg-ai/claude-squad): a terminal app that manages several coding agents, such as Claude Code and Codex, and gives each task its own git workspace.
+- [Gas Town](https://github.com/gastownhall/gastown): a workspace manager for many coding agents that keeps work state in git-backed storage, with mailboxes and handoffs between agents.
+- [herdr](https://github.com/herdrdev/herdr): a terminal runtime that keeps agent sessions running after you detach. It marks each pane as working, blocked, or idle, and it lets agents spawn panes and prompt each other.
+- [NTM](https://github.com/Dicklesworthstone/ntm): a Go control plane that starts and coordinates Claude, Codex, and other agents across tmux panes, with work triage and approvals.
+
+## Git worktree and parallel session managers
+
+- [CCManager](https://github.com/kbwo/ccmanager): a CLI that manages coding agent sessions across git worktrees and projects, and restores those sessions after a restart.
+- [cmux](https://github.com/craigsc/cmux): a command that runs several Claude Code agents on the same repo, each in its own git worktree.
+- [Emdash Classic](https://github.com/generalaction/emdash): a desktop app that runs coding agents in parallel, each in its own git worktree, on your machine or over SSH.
+- [Nimbalyst](https://github.com/nimbalyst/nimbalyst): a desktop workspace, formerly Crystal, that runs several coding agents in parallel worktrees and lets you review their diffs.
+- [Paradev](https://github.com/ParadevAI/Paradev): a desktop workspace that gives each coding agent task its own worktree, branch, and terminal.
+- [workmux](https://github.com/raine/workmux): pairs git worktrees with tmux windows so that each parallel agent gets an isolated checkout.
+- [Worktrunk](https://github.com/max-sixty/worktrunk): a CLI for git worktrees, built for running several AI agents on parallel changes.
+- [wtp](https://github.com/satococoa/wtp): a git worktree CLI that creates worktrees with automatic paths, runs setup hooks, and removes the branch with the worktree.
+
+## Sandboxes, resource queues and execution guards
+
+- [baton](https://github.com/sushilk1991/baton): queues heavy jobs, such as browser renders, video encodes, and local ML, from every agent and terminal on one machine. `(maintainer's project)`
+- [BoxLite](https://github.com/boxlite-ai/boxlite): runs OCI images in micro-VMs that an agent can embed as a library, with no daemon.
+- [Destructive Command Guard](https://github.com/Dicklesworthstone/destructive_command_guard): a hook that blocks destructive shell, git, and filesystem commands before a coding agent runs them.
+- [Microsandbox](https://github.com/superradcompany/microsandbox): runs untrusted workloads, such as agent tasks, in local micro-VMs from standard container images.
+- [Sandbox Runtime](https://github.com/anthropics/sandbox-runtime): Anthropic's `srt` tool, which limits filesystem and network access for a process through OS sandboxing, without a container.
+
+## Protocols, MCP bridges and task boards
+
+- [Backlog.md](https://github.com/MrLesk/Backlog.md): keeps a project board as Markdown files in the repo, with a CLI that humans and agents share.
+- [Beads](https://github.com/gastownhall/beads): a distributed issue tracker for coding agents that stores tasks as a dependency graph, so agents can find work that is ready to claim.
+- [CCPM](https://github.com/automazeio/ccpm): an agent skill that turns product specs into GitHub issues and runs agents in parallel git worktrees.
+- [MCP Agent Mail](https://github.com/Dicklesworthstone/mcp_agent_mail_rust): an MCP server that gives coding agents identities, inboxes, message threads, and advisory file leases.
+- [Model Context Protocol](https://github.com/modelcontextprotocol/modelcontextprotocol): the specification for MCP, which many coding agents use to call outside tools and other agents.
+
+## How I wire these together
+
+I run several coding agents on one machine, and I use yoyo and baton for two different jobs.
+
+For review, I let one agent write and another agent review. With yoyo, Claude writes the change. Then Codex reviews it in read-only mode:
+
+```bash
+run_id=$(yoyo ask codex --role review --read-only --cwd "$PWD" --background "Find bugs that would block shipping. Cite file/line.")
+yoyo wait "$run_id"
+```
+
+I also give the same task to two agents and let a third agent judge the answers:
+
+```bash
+yoyo ask codex,claude "Design the rate limiter. Name the riskiest assumption." --judge grok
+```
+
+`yoyo review` runs a cross-vendor review of the current git diff. yoyo treats review output as evidence. I check the findings before I act on them.
+
+For machine load, I use baton. Several agents can start headless browsers, video encodes, or local models at the same time. Then the machine can start swapping. baton puts these jobs in shared lanes. A job waits for a free slot and for memory headroom before it starts:
+
+```bash
+baton run --lane render --max-wait 2s -- sleep 1
+```
+
+The default lanes are `render`, `encode`, `ml`, `install`, and `build`. `baton init` connects baton to installed agents.
+
+yoyo decides which agent does or reviews the work. baton decides when heavy jobs can run.
